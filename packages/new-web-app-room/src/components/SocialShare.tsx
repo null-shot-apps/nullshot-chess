@@ -26,8 +26,8 @@ export default function SocialShare({ gameResult, gameMode, onClose }: SocialSha
     if (navigator.share) {
       try {
         await navigator.share(shareData);
-      } catch (error) {
-        console.log('Share cancelled');
+      } catch (err) {
+        console.log('Share cancelled', err);
       }
     }
   };
@@ -37,8 +37,8 @@ export default function SocialShare({ gameResult, gameMode, onClose }: SocialSha
       await navigator.clipboard.writeText(gameUrl);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
-    } catch (error) {
-      console.error('Failed to copy link');
+    } catch (err) {
+      console.error('Failed to copy link', err);
     }
   };
 
@@ -104,7 +104,7 @@ export default function SocialShare({ gameResult, gameMode, onClose }: SocialSha
         )}
 
         {/* Native Share (Mobile) */}
-        {typeof window !== 'undefined' && navigator.share && (
+        {typeof window !== 'undefined' && 'share' in navigator && (
           <button
             onClick={handleNativeShare}
             className="w-full bg-purple-600 hover:bg-purple-700 text-white py-3 px-4 rounded-lg mb-4 transition-colors flex items-center justify-center gap-2"
@@ -154,9 +154,7 @@ export default function SocialShare({ gameResult, gameMode, onClose }: SocialSha
               Send this message to challenge your friends:
             </p>
             <div className="bg-slate-600 rounded p-3 text-sm text-white">
-              "Hey! 👋 Want to play chess? I found this awesome online chess game. 
-              {gameMode === 'agent' ? ' You can play against AI or ' : ' '}
-              Let's have a match! ♟️ {gameUrl}"
+              {`"Hey! 👋 Want to play chess? I found this awesome online chess game. ${gameMode === 'agent' ? 'You can play against AI or ' : ''}Let's have a match! ♟️ ${gameUrl}"`}
             </div>
             <button
               onClick={() => {
@@ -198,3 +196,9 @@ export default function SocialShare({ gameResult, gameMode, onClose }: SocialSha
     </div>
   );
 }
+
+
+
+
+
+

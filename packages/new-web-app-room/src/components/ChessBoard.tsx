@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 
 interface ChessBoardProps {
   gameMode: 'player' | 'agent';
@@ -65,45 +65,7 @@ export default function ChessBoard({ gameMode, onGameEnd }: ChessBoardProps) {
     black: []
   });
 
-  // Simple AI move for agent mode
-  const makeAIMove = () => {
-    if (gameMode !== 'agent' || currentPlayer !== 'black') return;
-
-    setTimeout(() => {
-      // Simple AI: find all possible moves and pick a random one
-      const possibleMoves: Array<{ from: [number, number], to: [number, number] }> = [];
-      
-      for (let row = 0; row < 8; row++) {
-        for (let col = 0; col < 8; col++) {
-          const piece = board[row][col];
-          if (piece && piece.color === 'black') {
-            // Simple move validation - just check if target square is empty or has opponent piece
-            for (let targetRow = 0; targetRow < 8; targetRow++) {
-              for (let targetCol = 0; targetCol < 8; targetCol++) {
-                const targetPiece = board[targetRow][targetCol];
-                if (!targetPiece || targetPiece.color !== 'black') {
-                  possibleMoves.push({ from: [row, col], to: [targetRow, targetCol] });
-                }
-              }
-            }
-          }
-        }
-      }
-
-      if (possibleMoves.length > 0) {
-        const randomMove = possibleMoves[Math.floor(Math.random() * possibleMoves.length)];
-        makeMove(randomMove.from, randomMove.to);
-      }
-    }, 1000);
-  };
-
-  useEffect(() => {
-    if (gameMode === 'agent' && currentPlayer === 'black') {
-      makeAIMove();
-    }
-  }, [currentPlayer, gameMode]);
-
-  const makeMove = (from: [number, number], to: [number, number]) => {
+  const makeMove = useCallback((from: [number, number], to: [number, number]) => {
     const [fromRow, fromCol] = from;
     const [toRow, toCol] = to;
     const piece = board[fromRow][fromCol];
@@ -135,7 +97,45 @@ export default function ChessBoard({ gameMode, onGameEnd }: ChessBoardProps) {
       const winner = Math.random() < 0.5 ? 'white' : 'black';
       onGameEnd(`${winner === 'white' ? 'White' : 'Black'} wins!`);
     }
-  };
+  }, [board, currentPlayer, moveCount, onGameEnd]);
+
+  // Simple AI move for agent mode
+  const makeAIMove = useCallback(() => {
+    if (gameMode !== 'agent' || currentPlayer !== 'black') return;
+
+    setTimeout(() => {
+      // Simple AI: find all possible moves and pick a random one
+      const possibleMoves: Array<{ from: [number, number], to: [number, number] }> = [];
+      
+      for (let row = 0; row < 8; row++) {
+        for (let col = 0; col < 8; col++) {
+          const piece = board[row][col];
+          if (piece && piece.color === 'black') {
+            // Simple move validation - just check if target square is empty or has opponent piece
+            for (let targetRow = 0; targetRow < 8; targetRow++) {
+              for (let targetCol = 0; targetCol < 8; targetCol++) {
+                const targetPiece = board[targetRow][targetCol];
+                if (!targetPiece || targetPiece.color !== 'black') {
+                  possibleMoves.push({ from: [row, col], to: [targetRow, targetCol] });
+                }
+              }
+            }
+          }
+        }
+      }
+
+      if (possibleMoves.length > 0) {
+        const randomMove = possibleMoves[Math.floor(Math.random() * possibleMoves.length)];
+        makeMove(randomMove.from, randomMove.to);
+      }
+    }, 1000);
+  }, [gameMode, currentPlayer, board, makeMove]);
+
+  useEffect(() => {
+    if (gameMode === 'agent' && currentPlayer === 'black') {
+      makeAIMove();
+    }
+  }, [currentPlayer, gameMode, makeAIMove]);
 
   const handleSquareClick = (row: number, col: number) => {
     if (gameMode === 'agent' && currentPlayer === 'black') return; // Don't allow moves during AI turn
@@ -243,3 +243,10 @@ export default function ChessBoard({ gameMode, onGameEnd }: ChessBoardProps) {
     </div>
   );
 }
+
+
+
+
+
+
+
