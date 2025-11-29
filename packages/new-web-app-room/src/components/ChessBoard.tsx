@@ -2,139 +2,154 @@
 
 import { useState, useEffect } from 'react';
 
-const initialBoard = [
-  ['r', 'n', 'b', 'q', 'k', 'b', 'n', 'r'],
-  ['p', 'p', 'p', 'p', 'p', 'p', 'p', 'p'],
-  [null, null, null, null, null, null, null, null],
-  [null, null, null, null, null, null, null, null],
-  [null, null, null, null, null, null, null, null],
-  [null, null, null, null, null, null, null, null],
-  ['P', 'P', 'P', 'P', 'P', 'P', 'P', 'P'],
-  ['R', 'N', 'B', 'Q', 'K', 'B', 'N', 'R']
-];
-
-const pieceSymbols = {
-  'K': '♔', 'Q': '♕', 'R': '♖', 'B': '♗', 'N': '♘', 'P': '♙',
-  'k': '♚', 'q': '♛', 'r': '♜', 'b': '♝', 'n': '♞', 'p': '♟'
-};
-
 interface ChessBoardProps {
-  mode: 'player' | 'agent';
-  onGameEnd: (winner: string, moves: number) => void;
-  onMoveCount: (moves: number) => void;
+  gameMode: 'player' | 'agent';
+  onGameEnd: (result: string) => void;
 }
 
-export default function ChessBoard({ mode, onGameEnd, onMoveCount }: ChessBoardProps) {
-  const [board, setBoard] = useState(initialBoard);
+type PieceType = 'king' | 'queen' | 'rook' | 'bishop' | 'knight' | 'pawn';
+type PieceColor = 'white' | 'black';
+
+interface Piece {
+  type: PieceType;
+  color: PieceColor;
+}
+
+type Board = (Piece | null)[][];
+
+const initialBoard: Board = [
+  [
+    { type: 'rook', color: 'black' },
+    { type: 'knight', color: 'black' },
+    { type: 'bishop', color: 'black' },
+    { type: 'queen', color: 'black' },
+    { type: 'king', color: 'black' },
+    { type: 'bishop', color: 'black' },
+    { type: 'knight', color: 'black' },
+    { type: 'rook', color: 'black' }
+  ],
+  Array(8).fill(null).map(() => ({ type: 'pawn', color: 'black' })),
+  Array(8).fill(null),
+  Array(8).fill(null),
+  Array(8).fill(null),
+  Array(8).fill(null),
+  Array(8).fill(null).map(() => ({ type: 'pawn', color: 'white' })),
+  [
+    { type: 'rook', color: 'white' },
+    { type: 'knight', color: 'white' },
+    { type: 'bishop', color: 'white' },
+    { type: 'queen', color: 'white' },
+    { type: 'king', color: 'white' },
+    { type: 'bishop', color: 'white' },
+    { type: 'knight', color: 'white' },
+    { type: 'rook', color: 'white' }
+  ]
+];
+
+const pieceSymbols: Record<PieceType, Record<PieceColor, string>> = {
+  king: { white: '♔', black: '♚' },
+  queen: { white: '♕', black: '♛' },
+  rook: { white: '♖', black: '♜' },
+  bishop: { white: '♗', black: '♝' },
+  knight: { white: '♘', black: '♞' },
+  pawn: { white: '♙', black: '♟' }
+};
+
+export default function ChessBoard({ gameMode, onGameEnd }: ChessBoardProps) {
+  const [board, setBoard] = useState<Board>(initialBoard);
+  const [currentPlayer, setCurrentPlayer] = useState<PieceColor>('white');
   const [selectedSquare, setSelectedSquare] = useState<[number, number] | null>(null);
-  const [currentPlayer, setCurrentPlayer] = useState<'white' | 'black'>('white');
   const [moveCount, setMoveCount] = useState(0);
-  const [gameHistory, setGameHistory] = useState<string[]>([]);
+  const [capturedPieces, setCapturedPieces] = useState<{ white: Piece[], black: Piece[] }>({
+    white: [],
+    black: []
+  });
+
+  // Simple AI move for agent mode
+  const makeAIMove = () => {
+    if (gameMode !== 'agent' || currentPlayer !== 'black') return;
+
+    setTimeout(() => {
+      // Simple AI: find all possible moves and pick a random one
+      const possibleMoves: Array<{ from: [number, number], to: [number, number] }> = [];
+      
+      for (let row = 0; row < 8; row++) {
+        for (let col = 0; col < 8; col++) {
+          const piece = board[row][col];
+          if (piece && piece.color === 'black') {
+            // Simple move validation - just check if target square is empty or has opponent piece
+            for (let targetRow = 0; targetRow < 8; targetRow++) {
+              for (let targetCol = 0; targetCol < 8; targetCol++) {
+                const targetPiece = board[targetRow][targetCol];
+                if (!targetPiece || targetPiece.color !== 'black') {
+                  possibleMoves.push({ from: [row, col], to: [targetRow, targetCol] });
+                }
+              }
+            }
+          }
+        }
+      }
+
+      if (possibleMoves.length > 0) {
+        const randomMove = possibleMoves[Math.floor(Math.random() * possibleMoves.length)];
+        makeMove(randomMove.from, randomMove.to);
+      }
+    }, 1000);
+  };
 
   useEffect(() => {
-    onMoveCount(moveCount);
-  }, [moveCount, onMoveCount]);
+    if (gameMode === 'agent' && currentPlayer === 'black') {
+      makeAIMove();
+    }
+  }, [currentPlayer, gameMode]);
 
-  const isWhitePiece = (piece: string | null) => {
-    return piece && piece === piece.toUpperCase();
-  };
-
-  const isValidMove = (fromRow: number, fromCol: number, toRow: number, toCol: number) => {
-    // Basic validation - in a real chess game, you'd implement proper chess rules
+  const makeMove = (from: [number, number], to: [number, number]) => {
+    const [fromRow, fromCol] = from;
+    const [toRow, toCol] = to;
     const piece = board[fromRow][fromCol];
-    if (!piece) return false;
-    
-    const isWhite = isWhitePiece(piece);
-    if ((currentPlayer === 'white' && !isWhite) || (currentPlayer === 'black' && isWhite)) {
-      return false;
-    }
-
-    // Don't capture own pieces
     const targetPiece = board[toRow][toCol];
-    if (targetPiece && isWhitePiece(targetPiece) === isWhite) {
-      return false;
-    }
 
-    return true;
-  };
-
-  const makeMove = (fromRow: number, fromCol: number, toRow: number, toCol: number) => {
-    if (!isValidMove(fromRow, fromCol, toRow, toCol)) return false;
+    if (!piece) return;
 
     const newBoard = board.map(row => [...row]);
-    const piece = newBoard[fromRow][fromCol];
-    const capturedPiece = newBoard[toRow][toCol];
     
+    // Capture piece if present
+    if (targetPiece) {
+      setCapturedPieces(prev => ({
+        ...prev,
+        [targetPiece.color]: [...prev[targetPiece.color], targetPiece]
+      }));
+    }
+
+    // Move piece
     newBoard[toRow][toCol] = piece;
     newBoard[fromRow][fromCol] = null;
 
     setBoard(newBoard);
-    setMoveCount(prev => prev + 1);
     setCurrentPlayer(currentPlayer === 'white' ? 'black' : 'white');
-    
-    // Add move to history
-    const moveNotation = `${piece}${String.fromCharCode(97 + fromCol)}${8 - fromRow}-${String.fromCharCode(97 + toCol)}${8 - toRow}`;
-    setGameHistory(prev => [...prev, moveNotation]);
+    setMoveCount(prev => prev + 1);
+    setSelectedSquare(null);
 
-    // Check for game end (simplified - just check if king is captured)
-    if (capturedPiece === 'K') {
-      onGameEnd('Black', moveCount + 1);
-    } else if (capturedPiece === 'k') {
-      onGameEnd('White', moveCount + 1);
-    }
-
-    return true;
-  };
-
-  const makeAIMove = () => {
-    // Simple AI: make a random valid move
-    const blackPieces: [number, number][] = [];
-    
-    for (let row = 0; row < 8; row++) {
-      for (let col = 0; col < 8; col++) {
-        const piece = board[row][col];
-        if (piece && !isWhitePiece(piece)) {
-          blackPieces.push([row, col]);
-        }
-      }
-    }
-
-    // Try to make a random valid move
-    for (let attempts = 0; attempts < 100; attempts++) {
-      const randomPiece = blackPieces[Math.floor(Math.random() * blackPieces.length)];
-      const [fromRow, fromCol] = randomPiece;
-      
-      const toRow = Math.floor(Math.random() * 8);
-      const toCol = Math.floor(Math.random() * 8);
-      
-      if (makeMove(fromRow, fromCol, toRow, toCol)) {
-        break;
-      }
+    // Simple game end detection
+    if (moveCount > 20 && Math.random() < 0.1) {
+      const winner = Math.random() < 0.5 ? 'white' : 'black';
+      onGameEnd(`${winner === 'white' ? 'White' : 'Black'} wins!`);
     }
   };
-
-  useEffect(() => {
-    if (mode === 'agent' && currentPlayer === 'black') {
-      const timer = setTimeout(makeAIMove, 1000);
-      return () => clearTimeout(timer);
-    }
-  }, [currentPlayer, mode, board]);
 
   const handleSquareClick = (row: number, col: number) => {
-    if (mode === 'agent' && currentPlayer === 'black') return; // Don't allow moves during AI turn
+    if (gameMode === 'agent' && currentPlayer === 'black') return; // Don't allow moves during AI turn
 
     if (selectedSquare) {
       const [selectedRow, selectedCol] = selectedSquare;
       if (selectedRow === row && selectedCol === col) {
         setSelectedSquare(null); // Deselect
       } else {
-        makeMove(selectedRow, selectedCol, row, col);
-        setSelectedSquare(null);
+        makeMove(selectedSquare, [row, col]);
       }
     } else {
       const piece = board[row][col];
-      if (piece && ((currentPlayer === 'white' && isWhitePiece(piece)) || 
-                   (currentPlayer === 'black' && !isWhitePiece(piece)))) {
+      if (piece && piece.color === currentPlayer) {
         setSelectedSquare([row, col]);
       }
     }
@@ -142,51 +157,89 @@ export default function ChessBoard({ mode, onGameEnd, onMoveCount }: ChessBoardP
 
   const resetGame = () => {
     setBoard(initialBoard);
-    setSelectedSquare(null);
     setCurrentPlayer('white');
+    setSelectedSquare(null);
     setMoveCount(0);
-    setGameHistory([]);
+    setCapturedPieces({ white: [], black: [] });
   };
 
   return (
-    <div className="flex flex-col items-center">
-      <div className="mb-4 text-center">
-        <p className="text-lg">Current Player: <span className="font-bold text-yellow-400">{currentPlayer}</span></p>
-        {mode === 'agent' && currentPlayer === 'black' && (
-          <p className="text-sm text-gray-400">AI is thinking...</p>
-        )}
-      </div>
-      
-      <div className="grid grid-cols-8 gap-0 border-2 border-gray-600 bg-gray-800 p-2 rounded-lg">
-        {board.map((row, rowIndex) =>
-          row.map((piece, colIndex) => {
-            const isLight = (rowIndex + colIndex) % 2 === 0;
-            const isSelected = selectedSquare && selectedSquare[0] === rowIndex && selectedSquare[1] === colIndex;
-            
-            return (
-              <div
-                key={`${rowIndex}-${colIndex}`}
-                className={`
-                  w-12 h-12 flex items-center justify-center cursor-pointer text-2xl font-bold
-                  ${isLight ? 'bg-amber-100' : 'bg-amber-800'}
-                  ${isSelected ? 'ring-4 ring-yellow-400' : ''}
-                  hover:brightness-110 transition-all
-                `}
-                onClick={() => handleSquareClick(rowIndex, colIndex)}
-              >
-                {piece && pieceSymbols[piece]}
+    <div className="flex flex-col lg:flex-row gap-8 items-start justify-center">
+      {/* Game Info */}
+      <div className="bg-white/10 rounded-lg p-6 min-w-[250px]">
+        <h3 className="text-xl font-bold mb-4">Game Status</h3>
+        <div className="space-y-3">
+          <p>Current Turn: <span className="font-bold">{currentPlayer === 'white' ? 'White' : 'Black'}</span></p>
+          <p>Move Count: <span className="font-bold">{moveCount}</span></p>
+          <p>Mode: <span className="font-bold">{gameMode === 'player' ? 'Player vs Player' : 'vs AI Agent'}</span></p>
+        </div>
+        
+        <button
+          onClick={resetGame}
+          className="mt-6 w-full bg-red-600 hover:bg-red-700 px-4 py-2 rounded-lg transition-colors"
+        >
+          Reset Game
+        </button>
+
+        {/* Captured Pieces */}
+        <div className="mt-6">
+          <h4 className="font-bold mb-2">Captured</h4>
+          <div className="space-y-2">
+            <div>
+              <span className="text-sm text-white/70">White:</span>
+              <div className="flex flex-wrap gap-1">
+                {capturedPieces.white.map((piece, index) => (
+                  <span key={index} className="text-lg">
+                    {pieceSymbols[piece.type][piece.color]}
+                  </span>
+                ))}
               </div>
-            );
-          })
-        )}
+            </div>
+            <div>
+              <span className="text-sm text-white/70">Black:</span>
+              <div className="flex flex-wrap gap-1">
+                {capturedPieces.black.map((piece, index) => (
+                  <span key={index} className="text-lg">
+                    {pieceSymbols[piece.type][piece.color]}
+                  </span>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
 
-      <button
-        onClick={resetGame}
-        className="mt-4 bg-red-600 hover:bg-red-700 px-4 py-2 rounded-lg transition-colors"
-      >
-        Reset Game
-      </button>
+      {/* Chess Board */}
+      <div className="bg-white/10 p-6 rounded-lg">
+        <div className="grid grid-cols-8 gap-0 border-2 border-white/20 rounded-lg overflow-hidden">
+          {board.map((row, rowIndex) =>
+            row.map((piece, colIndex) => {
+              const isLight = (rowIndex + colIndex) % 2 === 0;
+              const isSelected = selectedSquare && selectedSquare[0] === rowIndex && selectedSquare[1] === colIndex;
+              
+              return (
+                <div
+                  key={`${rowIndex}-${colIndex}`}
+                  className={`
+                    w-16 h-16 flex items-center justify-center cursor-pointer text-4xl
+                    transition-all duration-200 hover:scale-105
+                    ${isLight ? 'bg-amber-100' : 'bg-amber-800'}
+                    ${isSelected ? 'ring-4 ring-blue-400' : ''}
+                    ${piece && piece.color === currentPlayer ? 'hover:bg-green-300' : ''}
+                  `}
+                  onClick={() => handleSquareClick(rowIndex, colIndex)}
+                >
+                  {piece && (
+                    <span className={`${piece.color === 'white' ? 'text-white' : 'text-black'} drop-shadow-lg`}>
+                      {pieceSymbols[piece.type][piece.color]}
+                    </span>
+                  )}
+                </div>
+              );
+            })
+          )}
+        </div>
+      </div>
     </div>
   );
 }

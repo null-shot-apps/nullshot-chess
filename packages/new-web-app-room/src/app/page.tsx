@@ -1,84 +1,97 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import ChessBoard from '@/components/ChessBoard';
+import SocialShare from '@/components/SocialShare';
 
-const slogans = [
-  "Turn chats into apps",
-  "Prompt. Ship. Repeat.",
-  "Build anything from a chat",
-  "Ideas → Apps, instantly",
-  "From zero to MVP in minutes",
-  "Your cofounder in the command line",
-  "Draft, iterate, deploy",
-  "Ship faster than you can type",
-  "Design in text, deliver in code",
-  "Dream it. Prompt it. Run it.",
-  "Chat-native app building",
-  "From prompt to product",
-  "One prompt, infinite apps",
-  "Stop scaffolding. Start shipping.",
-  "Prototype at the speed of thought",
-  "Make conversations executable"
-];
+export default function ChessGame() {
+  const [gameResult, setGameResult] = useState<string | null>(null);
+  const [gameMode, setGameMode] = useState<'player' | 'agent'>('player');
+  const [showShare, setShowShare] = useState(false);
 
-export default function Landing() {
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const [isVisible, setIsVisible] = useState(true);
-
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setIsVisible(false);
-      setTimeout(() => {
-        setCurrentIndex((prev) => (prev + 1) % slogans.length);
-        setIsVisible(true);
-      }, 400);
-    }, 2800);
-
-    return () => clearInterval(interval);
-  }, []);
+  const handleGameEnd = (result: string) => {
+    setGameResult(result);
+    setShowShare(true);
+  };
 
   return (
-    <div className="relative h-[100dvh] w-full overflow-hidden bg-black text-white">
-      {/* Enhanced animated aurora background layers */}
-      <div className="absolute inset-0 bg-aurora-layer-1" />
-      <div className="absolute inset-0 bg-aurora-layer-2" />
-      <div className="absolute inset-0 bg-aurora-layer-3" />
-      
-      {/* Floating particles overlay */}
-      <div className="absolute inset-0 bg-particles" />
-      
-      {/* Main content - centered */}
-      <main className="relative z-10 h-full flex flex-col items-center justify-center px-6">
-        <h1 className="text-center text-[clamp(28px,6vw,64px)] font-medium tracking-tight mb-4">
-          Turn Chats into Apps
-        </h1>
-        
-        {/* Rotating slogans */}
-        <div className="mt-4 h-8 md:h-10 overflow-hidden flex items-center justify-center">
-          <span
-            className={`inline-block text-center text-[clamp(18px,3vw,32px)] font-light transition-all duration-[400ms] ease-in-out ${
-              isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-2'
-            }`}
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 text-white">
+      {/* Header */}
+      <header className="p-6 border-b border-white/10">
+        <div className="max-w-6xl mx-auto flex justify-between items-center">
+          <h1 className="text-3xl font-bold">♟️ Chess Arena</h1>
+          
+          {/* Game Mode Toggle */}
+          <div className="flex gap-2 bg-white/10 rounded-lg p-1">
+            <button
+              onClick={() => setGameMode('player')}
+              className={`px-4 py-2 rounded-md transition-all ${
+                gameMode === 'player' 
+                  ? 'bg-white text-black' 
+                  : 'text-white/70 hover:text-white'
+              }`}
+            >
+              Player vs Player
+            </button>
+            <button
+              onClick={() => setGameMode('agent')}
+              className={`px-4 py-2 rounded-md transition-all ${
+                gameMode === 'agent' 
+                  ? 'bg-white text-black' 
+                  : 'text-white/70 hover:text-white'
+              }`}
+            >
+              vs AI Agent
+            </button>
+          </div>
+
+          {/* Social Share Button */}
+          <button
+            onClick={() => setShowShare(true)}
+            className="bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-lg transition-colors flex items-center gap-2"
           >
-            {slogans[currentIndex]}
-          </span>
+            <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+              <path d="M15 8a3 3 0 10-2.977-2.63l-4.94 2.47a3 3 0 100 4.319l4.94 2.47a3 3 0 10.895-1.789l-4.94-2.47a3.027 3.027 0 000-.74l4.94-2.47C13.456 7.68 14.19 8 15 8z"/>
+            </svg>
+            Share
+          </button>
+        </div>
+      </header>
+
+      {/* Main Game Area */}
+      <main className="p-6">
+        <div className="max-w-6xl mx-auto">
+          <ChessBoard 
+            gameMode={gameMode} 
+            onGameEnd={handleGameEnd}
+          />
+          
+          {gameResult && (
+            <div className="mt-6 text-center">
+              <div className="bg-white/10 rounded-lg p-6 inline-block">
+                <h2 className="text-2xl font-bold mb-2">Game Over!</h2>
+                <p className="text-lg">{gameResult}</p>
+                <button
+                  onClick={() => setShowShare(true)}
+                  className="mt-4 bg-green-600 hover:bg-green-700 px-6 py-2 rounded-lg transition-colors"
+                >
+                  Share Your Victory! 🏆
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       </main>
-      
-      {/* Start Prompting arrow pointing left - bottom left */}
-      <div className="absolute left-6 md:left-8 bottom-[5%] z-20 flex items-center gap-3 arrow-point-left">
-        <div className="flex items-center gap-2 text-white/80 font-medium text-sm md:text-base">
-          <svg 
-            className="w-5 h-5 md:w-6 md:h-6 animate-bounce-horizontal" 
-            fill="none" 
-            viewBox="0 0 24 24" 
-            stroke="currentColor"
-          >
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-          </svg>
-          <span>Start prompting</span>
-        </div>
-      </div>
+
+      {/* Social Share Modal */}
+      {showShare && (
+        <SocialShare
+          gameResult={gameResult}
+          gameMode={gameMode}
+          onClose={() => setShowShare(false)}
+        />
+      )}
     </div>
   );
 }
+
